@@ -3,6 +3,7 @@ import { ChevronDown, Heart, ImagePlus, Link2, MessageCircle, MoreHorizontal, Pi
 import { useMemo, useState } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorState } from '@/components/ui/error-state'
 import { resolveAvatarUrl } from '@/features/avatars/api'
 import { useAvatarUrls } from '@/features/avatars/hooks'
@@ -36,6 +37,7 @@ export function TripFeedSection({ tripId, members, userId, isOwner }: {
   const [editingComment, setEditingComment] = useState<string | null>(null)
   const [commentEditDraft, setCommentEditDraft] = useState('')
   const [menuPost, setMenuPost] = useState<string | null>(null)
+  const [deletingPost, setDeletingPost] = useState<FeedPost | null>(null)
   const [reactionPost, setReactionPost] = useState<string | null>(null)
   const paths = useMemo(() => (feed.data ?? []).flatMap((post) => post.images.map((image) => image.storage_path)), [feed.data])
   const { urls } = useSignedImageUrls(paths)
@@ -72,6 +74,13 @@ export function TripFeedSection({ tripId, members, userId, isOwner }: {
       await actions.react.mutateAsync({ postId: post.id, emoji,
         current: post.reactions.find((reaction) => reaction.user_id === userId)?.emoji })
       setReactionPost(null)
+    } catch (cause) { report(cause) }
+  }
+  const deletePost = async () => {
+    if (!deletingPost || actions.remove.isPending) return
+    try {
+      await actions.remove.mutateAsync(deletingPost)
+      setDeletingPost(null)
     } catch (cause) { report(cause) }
   }
 
@@ -124,7 +133,7 @@ export function TripFeedSection({ tripId, members, userId, isOwner }: {
           {menuPost === post.id ? <div className="absolute right-0 top-full z-10 w-40 rounded-xl border border-border bg-surface p-1 shadow-lift">
             {post.author_id === userId ? <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-cream" onClick={() => { setEditingPost(post.id); setEditContent(post.content); setMenuPost(null) }}>{t('feed.edit')}</button> : null}
             {isOwner ? <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-cream" onClick={() => { void actions.pin.mutateAsync({ postId: post.id, pinned: !post.pinned }).catch(report); setMenuPost(null) }}><Pin className="h-3 w-3" />{post.pinned ? t('feed.unpin') : t('feed.pin')}</button> : null}
-            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50" onClick={() => { if (window.confirm(t('feed.deleteConfirm'))) void actions.remove.mutateAsync(post).catch(report); setMenuPost(null) }}><Trash2 className="h-3 w-3" />{t('feed.delete')}</button>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50" onClick={() => { setDeletingPost(post); setMenuPost(null) }}><Trash2 className="h-3 w-3" />{t('feed.delete')}</button>
           </div> : null}
         </div> : null}
       </div>
@@ -173,6 +182,15 @@ export function TripFeedSection({ tripId, members, userId, isOwner }: {
         <Button size="icon" type="submit" disabled={!commentDraft[post.id]?.trim()} aria-label={t('feed.comment')}><Send className="h-4 w-4" /></Button>
       </form>
     </article>)}
+    <ConfirmDialog
+      open={Boolean(deletingPost)}
+      onClose={() => setDeletingPost(null)}
+      onConfirm={() => void deletePost()}
+      isLoading={actions.remove.isPending}
+      title={t('feed.delete')}
+      description={t('feed.deleteConfirm')}
+      confirmLabel={t('feed.delete')}
+    />
   </section>
 }
 

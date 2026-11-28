@@ -11,7 +11,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary:
     'border border-border bg-white/80 text-ink hover:border-coral-200 hover:bg-coral-50',
   ghost: 'text-ink-soft hover:bg-white/70 hover:text-ink',
-  danger: 'bg-rose-500 text-white hover:bg-rose-600',
+  danger: 'bg-rose-500 text-white hover:bg-rose-600 dark:bg-rose-700 dark:text-rose-50 dark:hover:bg-rose-600',
   soft: 'bg-coral-100 text-coral-700 hover:bg-coral-200',
 }
 
